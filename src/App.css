@@ -4,4 +4,19 @@
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   -webkit-text-size-adjust: 100%;
+
+  width: 100%;
+}
+
+body {
+  background: radial-gradient(50% 100% at 50% center, #3587a4 0%, #2e294e 120%);
+}
+
+.main-container {
+  min-height: 100svh;
+
+  display: flex;
+  flex-direction: column;
+  justify-content: start;
+  align-items: center;
 }

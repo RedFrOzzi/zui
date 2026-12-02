@@ -15,3 +15,10 @@ export function isProcessRunning(processName: string): Promise<boolean> {
 export function killProcess(processName: string): Promise<boolean> {
   return invoke<boolean>("kill_process", { processName });
 }
+
+export function relaunchScript(
+  processName: string,
+  scriptName: string,
+): Promise<boolean> {
+  return invoke<boolean>("relaunch_script", { processName, scriptName });
+}

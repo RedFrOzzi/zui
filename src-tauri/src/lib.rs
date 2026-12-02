@@ -74,10 +74,13 @@ pub fn run() {
             update::update_program_files,
             update::get_update_dir_path,
             app_settings::change_executing_app_path,
+            app_settings::get_executing_app_path,
+            app_settings::check_executing_app_version,
             executing_app::list_bat_scripts,
             executing_app::run_bat_script,
             executing_app::is_process_running,
-            executing_app::kill_process
+            executing_app::kill_process,
+            executing_app::relaunch_script
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application");

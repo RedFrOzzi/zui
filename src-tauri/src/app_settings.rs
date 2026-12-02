@@ -1,5 +1,5 @@
 use tauri::State;
-use std::{path::PathBuf, sync::Mutex};
+use std::{fs, path::PathBuf, sync::Mutex};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Serialize, Deserialize, Clone, Default)]
@@ -14,6 +14,8 @@ pub struct AppStaticData {
     pub update_dir_full_path: PathBuf,
     pub app_settings_full_path: PathBuf,
 }
+
+const SERVICE_FILE_NAME: &str = "service.bat";
 
 pub fn load_or_default(path: &PathBuf) -> AppSettings {
     if !path.exists() {
@@ -54,9 +56,49 @@ pub fn save_settings_to_disk(
 }
 
 #[tauri::command]
+pub async fn get_executing_app_path(app_settings: State<'_, AppSettingsMut>) -> Result<String, String> {
+    let settings = app_settings.lock().map_err(|e| e.to_string())?;
+    let path = settings.executing_app_full_path.clone().join(SERVICE_FILE_NAME);
+
+    if !path.exists() || path.is_dir() {
+        return Err("Исполняемые файлы не найдены".to_owned());
+    }
+
+    Ok(path.to_string_lossy().into_owned())
+}
+
+#[tauri::command]
 pub async fn change_executing_app_path(new_path: PathBuf, app_settings: State<'_, AppSettingsMut>) -> Result<(), String> {
     let mut settings = app_settings.lock().map_err(|e| e.to_string())?;
     settings.executing_app_full_path = new_path;
 
     Ok(())
+}
+
+#[tauri::command]
+pub async fn check_executing_app_version(app_settings: State<'_, AppSettingsMut>) -> Result<String, String> {
+    let settings = app_settings.lock().map_err(|e| e.to_string())?;
+    let path = settings.executing_app_full_path.clone().join(SERVICE_FILE_NAME);
+
+    if !path.exists() || path.is_dir() {
+        return Err("Исполняемые файлы не найдены".to_owned());
+    }
+
+    let content = fs::read_to_string(path)
+        .map_err(|e| format!("Failed to read file: {e}"))?;
+
+    let second_line = content
+        .lines()
+        .nth(1)
+        .ok_or_else(|| "File has fewer than 2 lines".to_string())?;
+
+    let version = second_line
+        .split('=')
+        .nth(1)
+        .ok_or_else(|| "No '=' found in line".to_string())?
+        .trim()
+        .trim_end_matches('"')
+        .to_string();
+
+    Ok(version)
 }

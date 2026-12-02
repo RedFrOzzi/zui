@@ -122,3 +122,57 @@ pub fn kill_process(process_name: String, system_state: State<'_, SystemMut>) ->
 
     Ok(process.kill())
 }
+
+#[tauri::command]
+pub fn relaunch_script(process_name: String, script_name: String,
+     system_state: State<'_, SystemMut>, app_settings_mut: State<'_, AppSettingsMut>) -> Result<bool, String> {
+    let mut system = system_state
+        .lock()
+        .map_err(|e| format!("Can't get locked System struct. {e}"))?;
+
+    system.refresh_processes_specifics(
+        ProcessesToUpdate::All,
+        true,
+        ProcessRefreshKind::nothing());
+
+    let Some(process) = system
+        .processes_by_exact_name(OsStr::new(&process_name))
+        .next() else {
+            return Err("Процесс не найден".to_owned());
+        };
+
+    let kill_res = process.kill();
+    if !kill_res {
+        return Err("Процесс не может быть закрыт. Возможно программа открыта не от администратора.".to_owned());
+    }
+
+    if script_name.is_empty()
+        || script_name.contains(['/', '\\'])
+        || script_name.contains("..")
+    {
+        return Err(format!("Имя стратегии неверно: {script_name}"));
+    }
+
+    let base_dir = {
+        let guard = app_settings_mut.lock().map_err(|e| e.to_string())?;
+        guard.executing_app_full_path.clone()
+    };
+
+    let script_path = base_dir.join(format!("{script_name}.bat"));
+    if !script_path.is_file() {
+        return Err(format!("Стратегия не найдена: {}", script_path.display()));
+    }
+
+    let mut command = Command::new("cmd.exe");
+    command
+        .arg("/C")
+        .arg(&script_path)
+        .creation_flags(CREATE_NO_WINDOW)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+
+    command.spawn().map_err(|e| format!("Failed to spawn process: {e}"))?;
+
+    Ok(true)
+}
