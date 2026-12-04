@@ -1,13 +1,15 @@
-import { Box, Button, Paper, Typography } from "@mui/material";
+import { Box, Button, Typography } from "@mui/material";
 import { useMutation } from "@tanstack/react-query";
-import { useEffect } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
+import { useEffect } from "react";
 
 interface NewPathSelectorParams {
+  path: string | undefined;
   onPathChange: (newPath: string) => void;
 }
 
 export default function NewPathSelector({
+  path,
   onPathChange,
 }: NewPathSelectorParams) {
   const providePathMutation = useMutation({
@@ -21,9 +23,7 @@ export default function NewPathSelector({
   });
 
   useEffect(() => {
-    if (!providePathMutation.data) return;
-
-    onPathChange?.(providePathMutation.data);
+    providePathMutation?.data && onPathChange?.(providePathMutation.data);
   }, [providePathMutation.data]);
 
   return (
@@ -33,15 +33,17 @@ export default function NewPathSelector({
         flexDirection: "column",
         justifyContent: "center",
         alignItems: "center",
-        mt: 5,
         px: 5,
         py: 2,
-        bgcolor: "darkblue.main",
-        borderRadius: 2,
-        boxShadow: 10,
       }}
     >
-      {!providePathMutation.data && (
+      <Typography
+        variant="h5"
+        sx={{ textAlign: "center", fontWeight: 700, mb: 4 }}
+      >
+        Расположение исполняемых файлов
+      </Typography>
+      {(path === null || path === undefined) && (
         <Typography sx={{ p: 1, color: "error.main" }}>
           Путь к папке с исполняемыми файлами не найден. Укажи новый
         </Typography>
@@ -54,9 +56,7 @@ export default function NewPathSelector({
           borderRadius: 1,
         }}
       >
-        <Typography sx={{ px: 5, py: 1 }}>
-          {providePathMutation.isSuccess && providePathMutation.data}
-        </Typography>
+        <Typography sx={{ px: 5, py: 1 }}>{path}</Typography>
       </Box>
       <Button
         variant="contained"

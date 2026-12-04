@@ -75,6 +75,12 @@ fn clear_directory(dir: &Path, report: &mut UpdateReport) -> io::Result<()> {
     Ok(())
 }
 
+fn full_clear_directory<P: AsRef<Path>>(path: P) -> io::Result<()> {
+    fs::remove_dir_all(&path)?;
+    fs::create_dir(&path)?;
+    Ok(())
+}
+
 fn copy_directory(src: &Path, dst: &Path, report: &mut UpdateReport) -> io::Result<()> {
     fs::create_dir_all(dst)?;
 
@@ -146,6 +152,9 @@ pub async fn update_program_files(
 
         copy_directory(&source, &target, &mut report)
             .map_err(|e| format!("Failed to copy files: {e}"))?;
+
+        full_clear_directory(&source)
+            .map_err(|e| format!("Failed to remove temp files: {e}"))?;
 
         Ok(report)
     })

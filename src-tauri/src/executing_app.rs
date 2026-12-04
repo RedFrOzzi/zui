@@ -4,11 +4,13 @@ use std::sync::Mutex;
 use tauri::State;
 use std::process::{Command, Stdio};
 use std::os::windows::process::CommandExt;
+use crate::app_constants;
 use crate::app_settings::AppSettingsMut;
-use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System};
+use sysinfo::{Process, ProcessRefreshKind, ProcessesToUpdate, System};
+
+pub type SystemMut = Mutex<System>;
 
 const CREATE_NO_WINDOW: u32 = 0x08000000;
-pub type SystemMut = Mutex<System>;
 
 #[tauri::command]
 pub fn list_bat_scripts(app_settings_mut: State<'_, AppSettingsMut>) -> Result<Vec<String>, String> {
@@ -51,7 +53,7 @@ pub fn list_bat_scripts(app_settings_mut: State<'_, AppSettingsMut>) -> Result<V
 
 #[tauri::command]
 pub fn run_bat_script(script_name: String, app_settings_mut: State<'_, AppSettingsMut>) -> Result<(), String> {
-    if script_name.is_empty()
+        if script_name.is_empty()
         || script_name.contains(['/', '\\'])
         || script_name.contains("..")
     {
@@ -83,7 +85,7 @@ pub fn run_bat_script(script_name: String, app_settings_mut: State<'_, AppSettin
 }
 
 #[tauri::command]
-pub fn is_process_running(process_name: String, system_state: State<'_, SystemMut>) -> Result<bool, String> {
+pub fn is_process_running(system_state: State<'_, SystemMut>) -> Result<bool, String> {
     let mut system = system_state
         .lock()
         .map_err(|e| format!("Can't get locked System struct. {e}"))?;
@@ -94,7 +96,16 @@ pub fn is_process_running(process_name: String, system_state: State<'_, SystemMu
         ProcessRefreshKind::nothing());
 
     if system
-        .processes_by_exact_name(OsStr::new(&process_name))
+        .processes_by_exact_name(
+            OsStr::new(&app_constants::PROCESS_NAMES[0]))
+        .next()
+        .is_some() {
+            return Ok(true)
+        }
+
+    if system
+        .processes_by_exact_name(
+            OsStr::new(&app_constants::PROCESS_NAMES[1]))
         .next()
         .is_some() {
             return Ok(true)
@@ -104,7 +115,7 @@ pub fn is_process_running(process_name: String, system_state: State<'_, SystemMu
 }
 
 #[tauri::command]
-pub fn kill_process(process_name: String, system_state: State<'_, SystemMut>) -> Result<bool, String> {
+pub fn kill_process(system_state: State<'_, SystemMut>) -> Result<bool, String> {
     let mut system = system_state
         .lock()
         .map_err(|e| format!("Can't get locked System struct. {e}"))?;
@@ -114,17 +125,25 @@ pub fn kill_process(process_name: String, system_state: State<'_, SystemMut>) ->
         true,
         ProcessRefreshKind::nothing());
 
-    let Some(process) = system
-        .processes_by_exact_name(OsStr::new(&process_name))
-        .next() else {
-            return Err("Процесс не найден".to_owned());
-        };
+    if let Some(process) = system
+        .processes_by_exact_name(
+            OsStr::new(&app_constants::PROCESS_NAMES[0]))
+        .next() {
+            return Ok(process.kill());
+        }
 
-    Ok(process.kill())
+    if let Some(process) = system
+        .processes_by_exact_name(
+            OsStr::new(&app_constants::PROCESS_NAMES[1]))
+        .next() {
+            return Ok(process.kill());
+        }
+
+    Err("Процесс не найден".to_owned())
 }
 
 #[tauri::command]
-pub fn relaunch_script(process_name: String, script_name: String,
+pub fn relaunch_script(script_name: String,
      system_state: State<'_, SystemMut>, app_settings_mut: State<'_, AppSettingsMut>) -> Result<bool, String> {
     let mut system = system_state
         .lock()
@@ -135,15 +154,21 @@ pub fn relaunch_script(process_name: String, script_name: String,
         true,
         ProcessRefreshKind::nothing());
 
-    let Some(process) = system
-        .processes_by_exact_name(OsStr::new(&process_name))
-        .next() else {
-            return Err("Процесс не найден".to_owned());
-        };
+    let mut found_process: Option<&Process> = None;
+    for proc_name in app_constants::PROCESS_NAMES {
+        if let Some(process) = system
+            .processes_by_exact_name(OsStr::new(proc_name))
+            .next() {
+                found_process = Some(process);
+            }
+    }
 
-    let kill_res = process.kill();
-    if !kill_res {
-        return Err("Процесс не может быть закрыт. Возможно программа открыта не от администратора.".to_owned());
+    if let Some(proc) = found_process {
+        if !proc.kill() {
+             return Err("Процесс не может быть закрыт. Возможно программа открыта не от администратора.".to_owned());
+        }
+    } else {
+        return Err("Процесс не был найден.".to_owned());
     }
 
     if script_name.is_empty()

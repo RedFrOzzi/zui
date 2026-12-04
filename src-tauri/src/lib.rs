@@ -6,6 +6,7 @@ use crate::{app_settings::AppStaticData, executing_app::SystemMut};
 pub mod update;
 pub mod app_settings;
 pub mod executing_app;
+pub mod app_constants;
 
 const UPDATE_FILES_DIR_NAME: &str = "update_tmp";
 const SETTINGS_FILE_NAME: &str = "app-settings.json";
@@ -76,6 +77,11 @@ pub fn run() {
             app_settings::change_executing_app_path,
             app_settings::get_executing_app_path,
             app_settings::check_executing_app_version,
+            app_settings::check_github_latest_version,
+            app_settings::get_selected_strategy,
+            app_settings::set_new_selected_strategy,
+            app_settings::get_strategy_uses_list,
+            app_settings::increase_strategy_uses,
             executing_app::list_bat_scripts,
             executing_app::run_bat_script,
             executing_app::is_process_running,

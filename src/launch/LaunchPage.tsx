@@ -45,15 +45,14 @@ export default function LaunchPage({
   });
 
   const killProcessMutation = useMutation({
-    mutationFn: (name: string) => killProcess(name),
+    mutationFn: () => killProcess(),
     mutationKey: ["kill-process"],
     onError: (_) => setOpenKillProcessAlert(true),
     onSuccess: (data) => data === false && setOpenKillProcessAlert(true),
   });
 
   const relaunchScriptMutation = useMutation({
-    mutationFn: (vars: { procName: string; scriptName: string }) =>
-      relaunchScript(vars.procName, vars.scriptName),
+    mutationFn: (scriptName: string) => relaunchScript(scriptName),
     mutationKey: ["relaunch-process"],
     onError: (_) => setOpenRelaunchProcessAlert(true),
     onSuccess: (data) => data === false && setOpenRelaunchProcessAlert(true),
@@ -74,10 +73,7 @@ export default function LaunchPage({
       selectedStrategyIndex !== null &&
       selectedStrategyIndex < strategies.length
     ) {
-      relaunchScriptMutation.mutate({
-        procName: import.meta.env.VITE_PROCESS_NAME,
-        scriptName: strategies[selectedStrategyIndex],
-      });
+      relaunchScriptMutation.mutate(strategies[selectedStrategyIndex]);
     }
   };
 
@@ -96,17 +92,23 @@ export default function LaunchPage({
   return (
     <>
       <Stack sx={{ width: "100%", alignItems: "center", mt: 2 }}>
-        {!isRunning ? (
+        {!isRunning && (
           <Button
             variant="contained"
             size="large"
             onClick={() => onLaunchClick()}
-            disabled={isLaunchDisabled}
+            disabled={
+              isLaunchDisabled ||
+              strategies === null ||
+              strategies.length === 0 ||
+              selectedStrategyIndex === null
+            }
             sx={{ fontSize: 30, fontWeight: 600 }}
           >
             Запустить
           </Button>
-        ) : (
+        )}
+        {isRunning && strategies !== null && strategies.length > 0 && (
           <Stack direction="row" sx={{ gap: 3 }}>
             <Button
               variant="contained"

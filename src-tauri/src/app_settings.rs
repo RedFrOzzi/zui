@@ -1,10 +1,21 @@
 use tauri::State;
+use tauri_plugin_http::reqwest;
 use std::{fs, path::PathBuf, sync::Mutex};
 use serde::{Deserialize, Serialize};
 
+use crate::app_constants;
+
 #[derive(Debug, Serialize, Deserialize, Clone, Default)]
 pub struct AppSettings {
-    pub executing_app_full_path: PathBuf
+    pub executing_app_full_path: PathBuf,
+    pub selected_strategy: String,
+    pub strategy_uses_list: Vec<StrategyUses>
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, Default)]
+pub struct StrategyUses {
+    pub strategy_name: String,
+    pub strategy_uses: usize
 }
 
 pub type AppSettingsMut = Mutex<AppSettings>;
@@ -58,10 +69,10 @@ pub fn save_settings_to_disk(
 #[tauri::command]
 pub async fn get_executing_app_path(app_settings: State<'_, AppSettingsMut>) -> Result<String, String> {
     let settings = app_settings.lock().map_err(|e| e.to_string())?;
-    let path = settings.executing_app_full_path.clone().join(SERVICE_FILE_NAME);
+    let path = settings.executing_app_full_path.clone();
 
-    if !path.exists() || path.is_dir() {
-        return Err("Исполняемые файлы не найдены".to_owned());
+    if !path.exists() || path.is_file() {
+        return Err("Папка с фалайми не найдена".to_owned());
     }
 
     Ok(path.to_string_lossy().into_owned())
@@ -101,4 +112,59 @@ pub async fn check_executing_app_version(app_settings: State<'_, AppSettingsMut>
         .to_string();
 
     Ok(version)
+}
+
+#[tauri::command]
+pub async fn check_github_latest_version() -> Result<String, String> {
+    let response = reqwest::get(app_constants::GITHUB_VERSION_URL)
+        .await
+        .map_err(|e| format!("Request failed: {e}"))?;
+
+    if !response.status().is_success() {
+        return Err(format!("Server returned error: {}", response.status()));
+    }
+
+    let version = response
+        .text()
+        .await
+        .map_err(|e| format!("Failed to read body: {e}"))?;
+
+    Ok(version.trim().to_string())
+}
+
+#[tauri::command]
+pub async fn get_selected_strategy(app_settings: State<'_, AppSettingsMut>) -> Result<String, String> {
+    let settings = app_settings.lock().map_err(|e| e.to_string())?;
+    let strategy = settings.selected_strategy.clone();
+
+    Ok(strategy)
+}
+
+#[tauri::command]
+pub async fn set_new_selected_strategy(strategy: String, app_settings: State<'_, AppSettingsMut>) -> Result<String, String> {
+    let mut settings = app_settings.lock().map_err(|e| e.to_string())?;
+    settings.selected_strategy = strategy.clone();
+
+    Ok(strategy)
+}
+
+#[tauri::command]
+pub async fn get_strategy_uses_list(app_settings: State<'_, AppSettingsMut>) -> Result<Vec<StrategyUses>, String> {
+    let settings = app_settings.lock().map_err(|e| e.to_string())?;
+    let list = settings.strategy_uses_list.clone();
+
+    Ok(list)
+}
+
+#[tauri::command]
+pub async fn increase_strategy_uses(strategy: String, app_settings: State<'_, AppSettingsMut>) -> Result<(), String> {
+    let mut settings = app_settings.lock().map_err(|e| e.to_string())?;
+    let entry = settings
+        .strategy_uses_list
+        .iter_mut()
+        .find(|s| s.strategy_name == strategy)
+        .ok_or_else(|| format!("Strategy '{strategy}' not found"))?;
+
+    entry.strategy_uses += 1;
+    Ok(())
 }
