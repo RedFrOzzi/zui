@@ -1,7 +1,8 @@
-import { Box, Button, Typography } from "@mui/material";
+import { Box, Button, Stack, Typography } from "@mui/material";
 import { useMutation } from "@tanstack/react-query";
 import { open } from "@tauri-apps/plugin-dialog";
 import { useEffect } from "react";
+import { openFolder } from "./api/settingsApi";
 
 interface NewPathSelectorParams {
   path: string | undefined;
@@ -26,6 +27,10 @@ export default function NewPathSelector({
     providePathMutation?.data && onPathChange?.(providePathMutation.data);
   }, [providePathMutation.data]);
 
+  const openFolderMutation = useMutation({
+    mutationFn: (path: string) => openFolder(path),
+  });
+
   return (
     <Box
       sx={{
@@ -48,16 +53,26 @@ export default function NewPathSelector({
           Путь к папке с исполняемыми файлами не найден. Укажи новый
         </Typography>
       )}
-      <Box
-        sx={{
-          minWidth: "50%",
-          minHeight: "4ch",
-          border: (t) => `1px solid ${t.palette.light.light}`,
-          borderRadius: 1,
-        }}
-      >
-        <Typography sx={{ px: 5, py: 1 }}>{path}</Typography>
-      </Box>
+      <Stack direction="row">
+        <Box
+          sx={{
+            minWidth: "50%",
+            minHeight: "4ch",
+            border: (t) => `1px solid ${t.palette.light.light}`,
+            borderRadius: 1,
+          }}
+        >
+          <Typography sx={{ px: 5, py: 1 }}>{path}</Typography>
+        </Box>
+        <Button
+          variant="contained"
+          disabled={!path}
+          onClick={() => path && openFolderMutation.mutate(path)}
+          sx={{ ml: 2 }}
+        >
+          Открыть
+        </Button>
+      </Stack>
       <Button
         variant="contained"
         onClick={() => providePathMutation.mutate()}

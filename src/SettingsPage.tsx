@@ -2,6 +2,9 @@ import { Box, Divider, IconButton, Stack } from "@mui/material";
 import NewPathSelector from "./NewPathSelector";
 import CloseIcon from "@mui/icons-material/Close";
 import Updater from "./Updater";
+import GameFilterSettings from "./GameFilterSettings";
+import IpSetSettings from "./IpSetSettings";
+import ListsEditorComponent from "./ListsEditorComponent";
 
 interface SettingsPageProps {
   currentExecVersion: string | undefined;
@@ -29,8 +32,22 @@ export default function SettingsPage({
           position: "fixed",
           inset: 0,
           zIndex: 1,
+          pb: 7,
           background:
             "radial-gradient(50% 100% at 50% center, #141d38 0%, #0a0f20 120%)",
+          overflowY: "auto",
+          scrollbarWidth: "thin",
+          scrollbarColor: (theme) =>
+            `${theme.palette.primary.main} transparent`,
+          "&::-webkit-scrollbar": { width: 8 },
+          "&::-webkit-scrollbar-track": { background: "transparent" },
+          "&::-webkit-scrollbar-thumb": {
+            backgroundColor: (theme) => theme.palette.primary.main,
+            borderRadius: 4,
+          },
+          "&::-webkit-scrollbar-thumb:hover": {
+            backgroundColor: (theme) => theme.palette.primary.main,
+          },
         }}
       >
         <IconButton
@@ -41,16 +58,14 @@ export default function SettingsPage({
         </IconButton>
         <Stack
           sx={{
-            "& > *:nth-of-type(odd)": {
-              backgroundColor: "rgba(255,255,255,0.03)",
-            },
             "& > *:nth-of-type(even)": {
-              backgroundColor: "rgba(255,255,255,0.08)",
+              backgroundColor: "rgba(255, 255, 255, 0.04)",
             },
           }}
         >
           <NewPathSelector onPathChange={onPathChange} path={executablePath} />
           <Divider />
+
           <Updater
             currentExecVersion={currentExecVersion}
             githubVersion={githubVersion}
@@ -58,6 +73,16 @@ export default function SettingsPage({
             isProcessRunning={isProcessRunning}
             onUpdated={onApplicationUpdated}
           />
+          <Divider />
+
+          <GameFilterSettings />
+          <Divider />
+
+          <IpSetSettings />
+          <Divider />
+
+          <ListsEditorComponent basePath={executablePath} />
+          <Divider />
         </Stack>
       </Box>
     </>

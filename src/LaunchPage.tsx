@@ -13,7 +13,7 @@ import {
   killProcess,
   relaunchScript,
   runBatScript,
-} from "../api/executingAppApi";
+} from "./api/executingAppApi";
 import { useMutation } from "@tanstack/react-query";
 
 interface LaunchPageProps {
@@ -23,6 +23,7 @@ interface LaunchPageProps {
   isLaunchDisabled: boolean;
   onStrategyClick: (index: number) => void;
   onSuccessfullLaunch: () => void;
+  onSuccessfullKillRelaunch: () => void;
 }
 
 export default function LaunchPage({
@@ -32,6 +33,7 @@ export default function LaunchPage({
   isLaunchDisabled,
   onStrategyClick,
   onSuccessfullLaunch,
+  onSuccessfullKillRelaunch,
 }: LaunchPageProps) {
   const [openLaunchAlert, setOpenLaunchAlert] = useState(false);
   const [openKillProcessAlert, setOpenKillProcessAlert] = useState(false);
@@ -48,14 +50,24 @@ export default function LaunchPage({
     mutationFn: () => killProcess(),
     mutationKey: ["kill-process"],
     onError: (_) => setOpenKillProcessAlert(true),
-    onSuccess: (data) => data === false && setOpenKillProcessAlert(true),
+    onSuccess: (data) => {
+      if (data === false) {
+        onSuccessfullKillRelaunch();
+        setOpenKillProcessAlert(true);
+      }
+    },
   });
 
   const relaunchScriptMutation = useMutation({
     mutationFn: (scriptName: string) => relaunchScript(scriptName),
     mutationKey: ["relaunch-process"],
     onError: (_) => setOpenRelaunchProcessAlert(true),
-    onSuccess: (data) => data === false && setOpenRelaunchProcessAlert(true),
+    onSuccess: (data) => {
+      if (data === false) {
+        onSuccessfullKillRelaunch();
+        setOpenRelaunchProcessAlert(true);
+      }
+    },
   });
 
   const onLaunchClick = () => {

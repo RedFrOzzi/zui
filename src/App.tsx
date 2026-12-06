@@ -1,6 +1,6 @@
 import { Typography, Box, IconButton, Stack } from "@mui/material";
 import "./App.css";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   changeExecutingAppPath,
@@ -8,24 +8,35 @@ import {
   checkGithubLatestVersion,
   getExecutingAppPath,
   getSelectedStrategy,
+  getStrategyUsesList,
+  increaseStrategyUses,
   setNewSelectedStrategy,
 } from "./api/settingsApi";
-import LaunchPage from "./launch/LaunchPage";
+import LaunchPage from "./LaunchPage";
 import { isProcessRunning, listBatScripts } from "./api/executingAppApi";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useDebouncedCallback } from "./useDebouncedCallback";
 import SettingsPage from "./SettingsPage";
 import SettingsIcon from "@mui/icons-material/Settings";
-// import TestComponent from "./TestComponent";
+import { isEarlierVersion } from "./utils";
+import CloseIcon from "@mui/icons-material/Close";
+import appIcon from "../src-tauri/icons/128x128.png";
 
 export type SelectedPage = "default" | "launch" | "settings";
 
-function App() {
+const appWindow = getCurrentWindow();
+
+export default function App() {
+  const [strategies, setStrategies] = useState<string[] | null>(null);
   const [launchDisabled, setLaunchDisabled] = useState<boolean>(false);
   const [selectedStrategyIndex, setSelectedStrategyIndex] = useState<
     number | null
   >(null);
-  const [selectedPage, setSelectedPage] = useState<SelectedPage>("launch");
+  const [openSettings, setOpenSettings] = useState<boolean>(false);
+
+  const handleClose = () => {
+    appWindow.close();
+  };
 
   const getGithubVersionQuery = useQuery({
     queryKey: ["github-version"],
@@ -49,10 +60,36 @@ function App() {
     retry: false,
   });
 
+  //Load and set strategies
   const getStrategyListQuery = useQuery({
     queryFn: () => listBatScripts(),
     queryKey: ["strategy-list", getExecPathQuery.data],
   });
+
+  const getStrategyUsesQuery = useQuery({
+    queryFn: () => getStrategyUsesList(),
+    queryKey: ["strategy-uses"],
+    staleTime: Infinity,
+  });
+
+  useEffect(() => {
+    if (getStrategyListQuery?.data && getStrategyListQuery.data.length > 0) {
+      const usesMap = getStrategyUsesQuery.data
+        ? new Map(
+            getStrategyUsesQuery.data.map((s) => [
+              s.strategyName,
+              s.strategyUses,
+            ]),
+          )
+        : new Map();
+
+      setStrategies(
+        [...getStrategyListQuery.data].sort(
+          (a, b) => (usesMap.get(b) ?? 0) - (usesMap.get(a) ?? 0),
+        ),
+      );
+    }
+  }, [getStrategyListQuery.data, getStrategyUsesQuery.data]);
 
   const isProcessRunningQuery = useQuery({
     queryFn: () => isProcessRunning(),
@@ -67,38 +104,55 @@ function App() {
   });
 
   useEffect(() => {
-    if (
-      loadedStrategies === null ||
-      getSelectedStrategyQuery.data === undefined
-    ) {
+    if (strategies === null || getSelectedStrategyQuery.data === undefined) {
       return;
     }
 
-    const index = loadedStrategies.indexOf(getSelectedStrategyQuery.data);
+    const index = strategies.indexOf(getSelectedStrategyQuery.data);
     if (index >= 0) {
       setSelectedStrategyIndex(index);
     }
-  }, [getSelectedStrategyQuery.data]);
+  }, [getSelectedStrategyQuery.data, strategies]);
 
   //Save selected strategy in app state
   const setNewSelectedStrategyMutation = useMutation({
     mutationFn: (newStrategy: string) => setNewSelectedStrategy(newStrategy),
   });
 
-  const loadedStrategies = getStrategyListQuery.isSuccess
-    ? getStrategyListQuery.data
-    : null;
-
   const onStrategyClick = (index: number) => {
     setSelectedStrategyIndex(index);
-    if (loadedStrategies === null || loadedStrategies.length <= index) {
-      return;
-    }
 
-    setNewSelectedStrategyMutation.mutate(loadedStrategies[index]);
+    if (strategies !== null) {
+      setNewSelectedStrategyMutation.mutate(strategies[index]);
+    }
   };
 
+  const increaseStrategyUsesMutation = useMutation({
+    mutationFn: (strategy: string) => increaseStrategyUses(strategy),
+  });
+
+  //Set button inactive on scrip run and save strategy uses
   const timedLaunchCallback = useDebouncedCallback(
+    () => {
+      isProcessRunningQuery.refetch();
+      setLaunchDisabled(false);
+    },
+    5000,
+    () => {
+      setLaunchDisabled(true);
+
+      if (
+        strategies === null ||
+        selectedStrategyIndex === null ||
+        strategies.length <= selectedStrategyIndex
+      ) {
+        return;
+      }
+      increaseStrategyUsesMutation.mutate(strategies[selectedStrategyIndex]);
+    },
+  );
+
+  const timedKillRelaunchCallback = useDebouncedCallback(
     () => {
       isProcessRunningQuery.refetch();
       setLaunchDisabled(false);
@@ -147,8 +201,52 @@ function App() {
     };
   }, []);
 
+  const isUpdatable = useMemo(() => {
+    return isEarlierVersion(
+      zCurrentVersionQuery.data,
+      getGithubVersionQuery.data,
+    );
+  }, [zCurrentVersionQuery.data, getGithubVersionQuery.data]);
+
   return (
     <main className="main-container">
+      <Box
+        data-tauri-drag-region
+        sx={{
+          height: 35,
+          width: "100%",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          px: 2,
+          userSelect: "none",
+          borderBottom: "1px solid",
+          borderColor: "light.main",
+        }}
+      >
+        <Stack
+          direction="row"
+          sx={{
+            gap: 1,
+            textAlign: "center",
+          }}
+        >
+          <img src={appIcon} alt="App icon" width={20} height={20} />
+          <Typography
+            variant="caption"
+            data-tauri-drag-region
+            sx={{ fontWeight: 600, mt: 0.3 }}
+          >
+            ZUI
+          </Typography>
+        </Stack>
+
+        <Box>
+          <IconButton size="small" onClick={handleClose}>
+            <CloseIcon fontSize="small" />
+          </IconButton>
+        </Box>
+      </Box>
       <Box
         sx={{
           display: "flex",
@@ -161,33 +259,42 @@ function App() {
         <Stack direction="row" sx={{ gap: 2 }}>
           <Typography>
             {zCurrentVersionQuery.data
-              ? `version: ${zCurrentVersionQuery.data}`
-              : "version: ?.?.?"}
+              ? `Версия: ${zCurrentVersionQuery.data}`
+              : "Версия: ?.?.?"}
           </Typography>
           <Typography>
             {getGithubVersionQuery.data
-              ? `version: ${getGithubVersionQuery.data}`
-              : "version: ?.?.?"}
+              ? `Версия на Github: ${getGithubVersionQuery.data}`
+              : "Версия на Github: ?.?.?"}
           </Typography>
+          {isUpdatable && (
+            <Box>
+              <Typography
+                sx={{ px: 1, backgroundColor: "#099809", borderRadius: 1.5 }}
+              >
+                Доступно обновление
+              </Typography>
+            </Box>
+          )}
         </Stack>
-        <IconButton onClick={() => setSelectedPage("settings")}>
+        <IconButton onClick={() => setOpenSettings(true)}>
           <SettingsIcon fontSize="large" />
         </IconButton>
       </Box>
-      {(selectedPage === "launch" || selectedPage === "default") &&
-        getStrategyListQuery.data && (
-          <LaunchPage
-            strategies={loadedStrategies}
-            selectedStrategyIndex={selectedStrategyIndex}
-            isRunning={
-              isProcessRunningQuery.isSuccess && isProcessRunningQuery.data
-            }
-            isLaunchDisabled={launchDisabled}
-            onStrategyClick={onStrategyClick}
-            onSuccessfullLaunch={timedLaunchCallback}
-          />
-        )}
-      {selectedPage === "settings" && (
+      {getStrategyListQuery.data && (
+        <LaunchPage
+          strategies={strategies}
+          selectedStrategyIndex={selectedStrategyIndex}
+          isRunning={
+            isProcessRunningQuery.isSuccess && isProcessRunningQuery.data
+          }
+          isLaunchDisabled={launchDisabled}
+          onStrategyClick={onStrategyClick}
+          onSuccessfullLaunch={timedLaunchCallback}
+          onSuccessfullKillRelaunch={timedKillRelaunchCallback}
+        />
+      )}
+      {openSettings && (
         <SettingsPage
           currentExecVersion={zCurrentVersionQuery.data}
           githubVersion={getGithubVersionQuery.data}
@@ -195,11 +302,10 @@ function App() {
           executablePath={getExecPathQuery.data}
           isProcessRunning={isProcessRunningQuery.data}
           onPathChange={onSettingsChange_1}
-          onClose={() => setSelectedPage("default")}
+          onClose={() => setOpenSettings(false)}
         />
       )}
     </main>
+    // </div>
   );
 }
-
-export default App;

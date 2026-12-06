@@ -36,3 +36,7 @@ export function getStrategyUsesList(): Promise<StrategyUses[]> {
 export function increaseStrategyUses(strategy: string): Promise<void> {
   return invoke<void>("increase_strategy_uses", { strategy });
 }
+
+export function openFolder(path: string): Promise<void> {
+  return invoke<void>("open_folder", { path });
+}

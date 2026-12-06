@@ -1,14 +1,10 @@
 use serde::Serialize;
 use tauri::State;
-use std::ffi::OsStr;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
 use crate::app_settings::AppStaticData;
-
-const UTILS_DIR_NAME: &str = "utils";
-const LISTS_DIR_NAME: &str = "lists";
 
 #[derive(Debug, Serialize, Default)]
 #[serde(rename_all = "camelCase")]
@@ -21,24 +17,12 @@ pub struct UpdateReport {
 }
 
 fn clear_directory(dir: &Path, report: &mut UpdateReport) -> io::Result<()> {
-    let bat_ext: Option<&OsStr> = Some(OsStr::new("bat"));
-    let bin_folder_name: Option<&OsStr> = Some(OsStr::new("bin"));
-
     for entry in fs::read_dir(dir)? {
         let entry = entry?;
         let path = entry.path();
         let ft = entry.file_type()?;
-        let fname = entry.file_name();
-        let parent_dir_name = path.parent().and_then(|parent| parent.file_name());
 
         if ft.is_dir() {
-
-            //skip lists, utils
-            if fname == LISTS_DIR_NAME || fname == UTILS_DIR_NAME {
-                report.skipped_deletions.push(path.display().to_string());
-                continue;
-            }
-
             clear_directory(&path, report)?;
             if fs::remove_dir(&path).is_ok() {
                 report.deleted_dirs += 1;
@@ -48,29 +32,20 @@ fn clear_directory(dir: &Path, report: &mut UpdateReport) -> io::Result<()> {
             continue;
         }
 
-        //skip all files except .bat files and files inside bin directory
-        if parent_dir_name == bin_folder_name {
-            if fs::remove_file(&path).is_ok() {
-                report.deleted_files += 1;
-            } else {
-                report.skipped_deletions.push(path.display().to_string());
-            }
+        let should_skip= path.file_name()
+            .and_then(|name| name.to_str())
+            .map(|name| name.to_lowercase().contains("user"))
+            .unwrap_or(false);
 
+        if should_skip {
             continue;
         }
 
-        if path.extension() == bat_ext {
-            if fs::remove_file(&path).is_ok() {
-                report.deleted_files += 1;
-            } else {
-                report.skipped_deletions.push(path.display().to_string());
-            }
-
-            continue;
+        if fs::remove_file(&path).is_ok() {
+            report.deleted_files += 1;
+        } else {
+            report.skipped_deletions.push(path.display().to_string());
         }
-
-        //log skiped files
-        report.skipped_deletions.push(path.display().to_string());
     }
     Ok(())
 }
@@ -155,6 +130,10 @@ pub async fn update_program_files(
 
         full_clear_directory(&source)
             .map_err(|e| format!("Failed to remove temp files: {e}"))?;
+
+        //Delete settings file for checking for updates
+        let update_chk_file = &target.join("utils").join("check_updates.enabled");
+        fs::remove_file(update_chk_file).ok();
 
         Ok(report)
     })

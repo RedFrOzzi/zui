@@ -1,11 +1,13 @@
 use tauri::State;
 use tauri_plugin_http::reqwest;
+use tauri_plugin_opener::OpenerExt;
 use std::{fs, path::PathBuf, sync::Mutex};
 use serde::{Deserialize, Serialize};
 
 use crate::app_constants;
 
 #[derive(Debug, Serialize, Deserialize, Clone, Default)]
+#[serde(rename_all = "camelCase")]
 pub struct AppSettings {
     pub executing_app_full_path: PathBuf,
     pub selected_strategy: String,
@@ -13,6 +15,7 @@ pub struct AppSettings {
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, Default)]
+#[serde(rename_all = "camelCase")]
 pub struct StrategyUses {
     pub strategy_name: String,
     pub strategy_uses: usize
@@ -162,9 +165,33 @@ pub async fn increase_strategy_uses(strategy: String, app_settings: State<'_, Ap
     let entry = settings
         .strategy_uses_list
         .iter_mut()
-        .find(|s| s.strategy_name == strategy)
-        .ok_or_else(|| format!("Strategy '{strategy}' not found"))?;
+        .find(|s| s.strategy_name == strategy);
 
-    entry.strategy_uses += 1;
+    if let Some(strg_uses) = entry {
+        strg_uses.strategy_uses += 1;
+        return Ok(());
+    } else {
+        settings.strategy_uses_list.push(StrategyUses { strategy_name: strategy, strategy_uses: 1 });
+    }
+
     Ok(())
 }
+
+#[tauri::command]
+pub fn open_folder(app: tauri::AppHandle, path: String) -> Result<(), String> {
+    let opener = app.opener();
+    opener.open_path(&path, None::<&str>)
+        .map_err(|e| e.to_string())?;
+
+    Ok(())
+}
+
+// #[tauri::command]
+// fn reveal_file_in_folder(app: tauri::AppHandle, file_path: String) -> Result<(), String> {
+//     let opener = app.opener();
+
+//     opener.reveal_item_in_dir(&file_path)
+//         .map_err(|e| e.to_string())?;
+
+//     Ok(())
+// }

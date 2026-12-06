@@ -4,19 +4,23 @@ import {
   FetchProgress,
 } from "./api/githubApi";
 import { getDownloadDirectoryPath, updateProgramFiles } from "./api/updateApi";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   Alert,
   Box,
   Button,
+  Checkbox,
+  FormControlLabel,
   LinearProgress,
   Snackbar,
   Stack,
+  Tooltip,
   Typography,
 } from "@mui/material";
 import CloudDownloadIcon from "@mui/icons-material/CloudDownload";
 import ChangeCircleIcon from "@mui/icons-material/ChangeCircle";
 import { killProcess } from "./api/executingAppApi";
+import { isEarlierVersion } from "./utils";
 
 interface UpdaterProps {
   currentExecVersion: string | undefined;
@@ -45,6 +49,10 @@ export default function Updater({
   const [openErrorAlers, setOpenErrorAlers] = useState<ErrorAlertState>({
     shouldOpenAlert: false,
   });
+  const [acceptResponsibility, setAcceptResponsibility] =
+    useState<boolean>(false);
+  const [notUnderstand, setNotUnderstand] = useState<boolean>(false);
+  const [monkeSize, setMonkeSize] = useState<number>(70);
 
   const onProgress = (curProg: FetchProgress) => {
     if (curProg === null || curProg.total === null) {
@@ -149,6 +157,14 @@ export default function Updater({
   const showDownloadOptions =
     executableDirectoryPath !== undefined && currentExecVersion === undefined;
 
+  const buttonTooltip = acceptResponsibility
+    ? null
+    : "Необходимо принять условия";
+
+  const isUpdatable = useMemo(() => {
+    return isEarlierVersion(currentExecVersion, githubVersion);
+  }, [currentExecVersion, githubVersion]);
+
   return (
     <Box sx={{ p: 2 }}>
       <Typography
@@ -157,6 +173,72 @@ export default function Updater({
       >
         Обновление файлов
       </Typography>
+      {isUpdatable && (
+        <Box
+          sx={{
+            mb: 2,
+            p: 1,
+            textAlign: "center",
+            backgroundColor: "#ff000018",
+            color: "#FF0000",
+            border: "1px solid #ff0000",
+            borderRadius: 1,
+          }}
+        >
+          <Typography sx={{ whiteSpace: "pre-line" }}>
+            {`Скачивание и обновление файлов удалит ВСЕ файлы в папке [ ${executableDirectoryPath} ] !!!
+          Если программа zui установлена в этой папке, она также будет удалена.`}
+          </Typography>
+          <Stack
+            direction="row"
+            sx={{ display: "flex", justifyContent: "center" }}
+          >
+            <FormControlLabel
+              control={
+                <Checkbox
+                  checked={acceptResponsibility && !notUnderstand}
+                  onChange={(_, check) => {
+                    setAcceptResponsibility(check);
+                    setNotUnderstand(!check);
+                  }}
+                  sx={{
+                    color: "#ff0000",
+                    "&.Mui-checked": {
+                      color: "#0bc708",
+                    },
+                  }}
+                />
+              }
+              label="Я понимаю"
+            />
+            <FormControlLabel
+              control={
+                <Checkbox
+                  checked={!acceptResponsibility && notUnderstand}
+                  onChange={(_, check) => {
+                    setNotUnderstand(check);
+                    setAcceptResponsibility(!check);
+                  }}
+                  sx={{
+                    color: "#ff0000",
+                    "&.Mui-checked": {
+                      color: "#fe9000",
+                    },
+                  }}
+                />
+              }
+              label="Я НЕ понимаю"
+            />
+          </Stack>
+          {notUnderstand && (
+            <img
+              src="/monke.jpg"
+              style={{ width: monkeSize, borderRadius: 10 }}
+              onClick={() => setMonkeSize((prev) => prev + 10)}
+            />
+          )}
+        </Box>
+      )}
       {currentExecVersion !== undefined &&
       currentExecVersion === githubVersion ? (
         <Typography sx={{ textAlign: "center" }}>
@@ -187,38 +269,48 @@ export default function Updater({
             </Typography>
           )}
           {showDownloadOptions ? (
-            <Button
-              variant="contained"
-              size="large"
-              startIcon={<CloudDownloadIcon />}
-              onClick={onUpdateButtonClick}
-              disabled={
-                updateDataDirPathQuery.isPending ||
-                updateDataDirPathQuery.isError ||
-                downloadArchiveMutation.isPending ||
-                updateFilesMutation.isPending
-              }
-              sx={{ mt: 3 }}
-            >
-              Скачать
-            </Button>
+            <Tooltip title={buttonTooltip}>
+              <span>
+                <Button
+                  variant="contained"
+                  size="large"
+                  startIcon={<CloudDownloadIcon />}
+                  onClick={onUpdateButtonClick}
+                  disabled={
+                    !acceptResponsibility ||
+                    updateDataDirPathQuery.isPending ||
+                    updateDataDirPathQuery.isError ||
+                    downloadArchiveMutation.isPending ||
+                    updateFilesMutation.isPending
+                  }
+                  sx={{ mt: 3 }}
+                >
+                  Скачать
+                </Button>
+              </span>
+            </Tooltip>
           ) : (
-            <Button
-              variant="contained"
-              size="large"
-              startIcon={<ChangeCircleIcon />}
-              onClick={onUpdateButtonClick}
-              disabled={
-                currentExecVersion === undefined ||
-                updateDataDirPathQuery.isPending ||
-                updateDataDirPathQuery.isError ||
-                downloadArchiveMutation.isPending ||
-                updateFilesMutation.isPending
-              }
-              sx={{ mt: 3 }}
-            >
-              Обновить
-            </Button>
+            <Tooltip title={buttonTooltip}>
+              <span>
+                <Button
+                  variant="contained"
+                  size="large"
+                  startIcon={<ChangeCircleIcon />}
+                  onClick={onUpdateButtonClick}
+                  disabled={
+                    !acceptResponsibility ||
+                    currentExecVersion === undefined ||
+                    updateDataDirPathQuery.isPending ||
+                    updateDataDirPathQuery.isError ||
+                    downloadArchiveMutation.isPending ||
+                    updateFilesMutation.isPending
+                  }
+                  sx={{ mt: 3 }}
+                >
+                  Обновить
+                </Button>
+              </span>
+            </Tooltip>
           )}
           {downloadArchiveMutation.isPending && (
             <LinearProgress

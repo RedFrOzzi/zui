@@ -37,7 +37,13 @@ pub fn list_bat_scripts(app_settings_mut: State<'_, AppSettingsMut>) -> Result<V
                 .map(|ext| ext.eq_ignore_ascii_case("bat"))
                 .unwrap_or(false);
 
-            if !is_bat {
+            let is_service = path
+                .file_stem()
+                .and_then(|stem| stem.to_str())
+                .map(|s| s.eq_ignore_ascii_case("service"))
+                .unwrap_or(false);
+
+            if !is_bat || is_service {
                 return None;
             }
 
@@ -200,4 +206,30 @@ pub fn relaunch_script(script_name: String,
     command.spawn().map_err(|e| format!("Failed to spawn process: {e}"))?;
 
     Ok(true)
+}
+
+
+pub fn run_selected_bat_script(app_settings_mut: State<'_, AppSettingsMut>) -> Result<(), String> {
+    let (base_dir, script_name) = {
+        let guard = app_settings_mut.lock().map_err(|e| e.to_string())?;
+        (guard.executing_app_full_path.clone(), guard.selected_strategy.clone())
+    };
+
+    let script_path = base_dir.join(format!("{script_name}.bat"));
+    if !script_path.is_file() {
+        return Err(format!("Стратегия не найдена: {}", script_path.display()));
+    }
+
+    let mut command = Command::new("cmd.exe");
+    command
+        .arg("/C")
+        .arg(&script_path)
+        .creation_flags(CREATE_NO_WINDOW)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+
+    command.spawn().map_err(|e| format!("Failed to spawn process: {e}"))?;
+
+    Ok(())
 }
