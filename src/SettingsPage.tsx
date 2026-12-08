@@ -5,6 +5,8 @@ import Updater from "./Updater";
 import GameFilterSettings from "./GameFilterSettings";
 import IpSetSettings from "./IpSetSettings";
 import ListsEditorComponent from "./ListsEditorComponent";
+import YtWsSettingComponent from "./YtWsSettingComponent";
+import FakesListSettings from "./FakesListSettings";
 
 interface SettingsPageProps {
   currentExecVersion: string | undefined;
@@ -30,7 +32,10 @@ export default function SettingsPage({
       <Box
         sx={{
           position: "fixed",
-          inset: 0,
+          top: 35,
+          left: 0,
+          right: 0,
+          bottom: 0,
           zIndex: 1,
           pb: 7,
           background:
@@ -52,7 +57,7 @@ export default function SettingsPage({
       >
         <IconButton
           onClick={onClose}
-          sx={{ position: "fixed", top: 0, right: 0, m: 2 }}
+          sx={{ position: "fixed", top: 35, right: 0, m: 2 }}
         >
           <CloseIcon fontSize="large" />
         </IconButton>
@@ -81,7 +86,13 @@ export default function SettingsPage({
           <IpSetSettings />
           <Divider />
 
+          <YtWsSettingComponent />
+          <Divider />
+
           <ListsEditorComponent basePath={executablePath} />
+          <Divider />
+
+          <FakesListSettings />
           <Divider />
         </Stack>
       </Box>

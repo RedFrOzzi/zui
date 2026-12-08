@@ -21,6 +21,7 @@ interface LaunchPageProps {
   selectedStrategyIndex: number | null;
   isRunning: boolean;
   isLaunchDisabled: boolean;
+  killrelaunchProcessDisabled: boolean;
   onStrategyClick: (index: number) => void;
   onSuccessfullLaunch: () => void;
   onSuccessfullKillRelaunch: () => void;
@@ -31,6 +32,7 @@ export default function LaunchPage({
   selectedStrategyIndex,
   isRunning,
   isLaunchDisabled,
+  killrelaunchProcessDisabled,
   onStrategyClick,
   onSuccessfullLaunch,
   onSuccessfullKillRelaunch,
@@ -52,8 +54,9 @@ export default function LaunchPage({
     onError: (_) => setOpenKillProcessAlert(true),
     onSuccess: (data) => {
       if (data === false) {
-        onSuccessfullKillRelaunch();
         setOpenKillProcessAlert(true);
+      } else {
+        onSuccessfullKillRelaunch();
       }
     },
   });
@@ -64,8 +67,9 @@ export default function LaunchPage({
     onError: (_) => setOpenRelaunchProcessAlert(true),
     onSuccess: (data) => {
       if (data === false) {
-        onSuccessfullKillRelaunch();
         setOpenRelaunchProcessAlert(true);
+      } else {
+        onSuccessfullKillRelaunch();
       }
     },
   });
@@ -125,6 +129,7 @@ export default function LaunchPage({
             <Button
               variant="contained"
               size="large"
+              disabled={killrelaunchProcessDisabled}
               onClick={() => onRelaunchClick()}
               sx={{
                 fontSize: 30,
@@ -137,6 +142,7 @@ export default function LaunchPage({
             <Button
               variant="contained"
               size="large"
+              disabled={killrelaunchProcessDisabled}
               onClick={() =>
                 killProcessMutation.mutate(import.meta.env.VITE_PROCESS_NAME)
               }

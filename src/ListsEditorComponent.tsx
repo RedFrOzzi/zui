@@ -6,7 +6,9 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  Divider,
   FormControl,
+  Grid,
   IconButton,
   InputLabel,
   LinearProgress,
@@ -28,6 +30,8 @@ import {
   readListFile,
   writeListFile,
 } from "./api/listsApi";
+import QuestionMarkIcon from "@mui/icons-material/QuestionMark";
+import HelpInfoComponent from "./HelpInfoComponent";
 
 export default function ListsEditorComponent({
   basePath,
@@ -35,6 +39,15 @@ export default function ListsEditorComponent({
   basePath: string | undefined;
 }) {
   const [editorOpen, setEditorOpen] = useState(false);
+  const [openHelp, setOpenHelp] = useState(false);
+
+  const handleDialogOnClose = () => {
+    setOpenHelp(false);
+  };
+
+  const handleHelpButtonClick = () => {
+    setOpenHelp(!openHelp);
+  };
 
   return (
     <>
@@ -45,16 +58,35 @@ export default function ListsEditorComponent({
             flexDirection: "column",
             justifyContent: "center",
             alignItems: "center",
-            px: 5,
+            px: 2,
             py: 2,
           }}
         >
-          <Typography
-            variant="h5"
-            sx={{ textAlign: "center", fontWeight: 700, mb: 2 }}
-          >
-            Списки адресов
-          </Typography>
+          <Grid container sx={{ width: "100%" }}>
+            <Grid size={2}>
+              <IconButton onClick={handleHelpButtonClick} sx={{ m: 0, p: 0 }}>
+                <QuestionMarkIcon
+                  sx={{
+                    border: "1px solid",
+                    borderRadius: "50%",
+                    fontSize: 25,
+                  }}
+                />
+              </IconButton>
+              <HelpInfoComponent open={openHelp} onClose={handleDialogOnClose}>
+                <HelpContent />
+              </HelpInfoComponent>
+            </Grid>
+            <Grid size={8}>
+              <Typography
+                variant="h5"
+                sx={{ textAlign: "center", fontWeight: 700, mb: 2 }}
+              >
+                Game Filter
+              </Typography>
+            </Grid>
+          </Grid>
+
           <Button variant="contained" onClick={() => setEditorOpen(true)}>
             Редактировать списки
           </Button>
@@ -461,6 +493,26 @@ function ListsEditorModal({ open, onClose, basePath }: ListsEditorModalProps) {
           </Button>
         </DialogActions>
       </Dialog>
+    </>
+  );
+}
+
+function HelpContent() {
+  return (
+    <>
+      <DialogContent sx={{ px: 5 }}>
+        <Typography>
+          - Позволяет добавлять и удалять адреса для обхода в определенные
+          пользователем списки.
+        </Typography>
+        <Typography>
+          - После изменения списков требуется перезапуск стратегии.
+        </Typography>
+
+        <Divider sx={{ my: 2 }} />
+
+        <Typography>Важно: Не остовлять списки пустыми!</Typography>
+      </DialogContent>
     </>
   );
 }

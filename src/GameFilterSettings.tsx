@@ -2,8 +2,12 @@ import {
   Alert,
   Box,
   Button,
+  DialogContent,
+  Divider,
   FormControl,
   FormControlLabel,
+  Grid,
+  IconButton,
   Radio,
   RadioGroup,
   Snackbar,
@@ -16,12 +20,23 @@ import {
   setGameFilterMode,
 } from "./api/gameFilterApi";
 import { useEffect, useState } from "react";
+import QuestionMarkIcon from "@mui/icons-material/QuestionMark";
+import HelpInfoComponent from "./HelpInfoComponent";
 
 export default function GameFilterSettings() {
   const [selectedMode, setSelectedMode] = useState<GameFilterMode>("Disabled");
   const [prevSelectedMode, setPrevSelectedMode] =
     useState<GameFilterMode | null>(null);
   const [openAlert, setOpenAlert] = useState<boolean>(false);
+  const [openHelp, setOpenHelp] = useState(false);
+
+  const handleDialogOnClose = () => {
+    setOpenHelp(false);
+  };
+
+  const handleHelpButtonClick = () => {
+    setOpenHelp(!openHelp);
+  };
 
   const getGameFilterModeQuery = useQuery({
     queryFn: () => getGameFilterMode(),
@@ -62,17 +77,30 @@ export default function GameFilterSettings() {
           flexDirection: "column",
           justifyContent: "center",
           alignItems: "center",
-          px: 5,
+          px: 2,
           py: 2,
         }}
       >
-        <Typography
-          variant="h5"
-          sx={{ textAlign: "center", fontWeight: 700, mb: 2 }}
-        >
-          Game Filter
-        </Typography>
-
+        <Grid container sx={{ width: "100%" }}>
+          <Grid size={2}>
+            <IconButton onClick={handleHelpButtonClick} sx={{ m: 0, p: 0 }}>
+              <QuestionMarkIcon
+                sx={{ border: "1px solid", borderRadius: "50%", fontSize: 25 }}
+              />
+            </IconButton>
+            <HelpInfoComponent open={openHelp} onClose={handleDialogOnClose}>
+              <HelpContent />
+            </HelpInfoComponent>
+          </Grid>
+          <Grid size={8}>
+            <Typography
+              variant="h5"
+              sx={{ textAlign: "center", fontWeight: 700, mb: 2 }}
+            >
+              Game Filter
+            </Typography>
+          </Grid>
+        </Grid>
         <FormControl component="fieldset">
           <RadioGroup row>
             <FormControlLabel
@@ -117,7 +145,12 @@ export default function GameFilterSettings() {
             />
           </RadioGroup>
         </FormControl>
-        <Button variant="contained" sx={{ mt: 2 }} onClick={handleSaveClick}>
+        <Button
+          variant="contained"
+          sx={{ mt: 2 }}
+          onClick={handleSaveClick}
+          disabled={selectedMode === prevSelectedMode}
+        >
           Сохранить
         </Button>
       </Box>
@@ -131,6 +164,28 @@ export default function GameFilterSettings() {
           Чтобы изменения вступили в силу - перезапустите стратегию
         </Alert>
       </Snackbar>
+    </>
+  );
+}
+
+function HelpContent() {
+  return (
+    <>
+      <DialogContent sx={{ px: 5 }}>
+        <Typography>
+          Позволяет включать/отключать фильтрацию всего трафика, идущего через
+          порты, типичные для игр.
+        </Typography>
+        <Typography>
+          Изменения вступают в силу после перезагрузки стратегии
+        </Typography>
+
+        <Divider sx={{ my: 2 }} />
+
+        <Typography>
+          Во включенном состоянии может ломать обыччный интернет трафик.
+        </Typography>
+      </DialogContent>
     </>
   );
 }

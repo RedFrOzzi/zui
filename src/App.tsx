@@ -1,4 +1,4 @@
-import { Typography, Box, IconButton, Stack } from "@mui/material";
+import { Typography, Box, IconButton, Stack, Button } from "@mui/material";
 import "./App.css";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -33,6 +33,8 @@ export default function App() {
     number | null
   >(null);
   const [openSettings, setOpenSettings] = useState<boolean>(false);
+  const [killrelaunchProcessDisabled, setKillrelaunchProcessDisabled] =
+    useState(false);
 
   const handleClose = () => {
     appWindow.close();
@@ -156,10 +158,12 @@ export default function App() {
     () => {
       isProcessRunningQuery.refetch();
       setLaunchDisabled(false);
+      setKillrelaunchProcessDisabled(false);
     },
-    5000,
+    4000,
     () => {
       setLaunchDisabled(true);
+      setKillrelaunchProcessDisabled(true);
     },
   );
 
@@ -218,7 +222,7 @@ export default function App() {
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
-          px: 2,
+          pl: 2,
           userSelect: "none",
           borderBottom: "1px solid",
           borderColor: "light.main",
@@ -242,9 +246,16 @@ export default function App() {
         </Stack>
 
         <Box>
-          <IconButton size="small" onClick={handleClose}>
-            <CloseIcon fontSize="small" />
-          </IconButton>
+          <Button
+            variant="text"
+            onClick={handleClose}
+            sx={{
+              backgroundColor: "#971c1c",
+              borderRadius: 0,
+            }}
+          >
+            <CloseIcon fontSize="medium" />{" "}
+          </Button>
         </Box>
       </Box>
       <Box
@@ -289,6 +300,7 @@ export default function App() {
             isProcessRunningQuery.isSuccess && isProcessRunningQuery.data
           }
           isLaunchDisabled={launchDisabled}
+          killrelaunchProcessDisabled={killrelaunchProcessDisabled}
           onStrategyClick={onStrategyClick}
           onSuccessfullLaunch={timedLaunchCallback}
           onSuccessfullKillRelaunch={timedKillRelaunchCallback}

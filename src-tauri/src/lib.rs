@@ -11,6 +11,9 @@ pub mod app_constants;
 pub mod game_filter_setting;
 pub mod ipset_setting;
 pub mod lists_edditor;
+pub mod fakes_replacement;
+pub mod yt_ws_setting;
+pub mod test_runer;
 
 const UPDATE_FILES_DIR_NAME: &str = "update_tmp";
 const SETTINGS_FILE_NAME: &str = "app-settings.json";
@@ -66,7 +69,12 @@ pub fn run() {
             ipset_setting::command_get_ipset_mode,
             ipset_setting::command_set_ipset_mode,
             lists_edditor::read_list_file,
-            lists_edditor::write_list_file
+            lists_edditor::write_list_file,
+            fakes_replacement::command_get_fakes_list,
+            fakes_replacement::command_replace_active_fake,
+            yt_ws_setting::command_read_youtube_ws_mode,
+            yt_ws_setting::command_set_youtube_ws_mode,
+            test_runer::command_run_strategy_tests
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application");

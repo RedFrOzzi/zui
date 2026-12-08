@@ -22,7 +22,21 @@ declare module "@mui/material/styles" {
   }
 }
 
-let theme = createTheme({ palette: { mode: "dark" } });
+let theme = createTheme({
+  palette: { mode: "dark" },
+  components: {
+    MuiMenu: {
+      styleOverrides: {
+        paper: {
+          backgroundColor: "#0a0f20",
+          overflowY: "auto",
+          scrollbarWidth: "thin",
+          scrollbarColor: "#3587a4 transparent",
+        },
+      },
+    },
+  },
+});
 
 theme = createTheme(theme, {
   palette: {
@@ -58,6 +72,16 @@ theme = createTheme(theme, {
     warning: theme.palette.augmentColor({
       color: { main: "#e3a514" },
       name: "warning",
+    }),
+
+    settings_bg_1: theme.palette.augmentColor({
+      color: { main: "#141d38" },
+      name: "settings_bg_1",
+    }),
+
+    settings_bg_2: theme.palette.augmentColor({
+      color: { main: "#0a0f20" },
+      name: "settings_bg_1",
     }),
   },
 });
