@@ -7,6 +7,7 @@ import IpSetSettings from "./IpSetSettings";
 import ListsEditorComponent from "./ListsEditorComponent";
 import YtWsSettingComponent from "./YtWsSettingComponent";
 import FakesListSettings from "./FakesListSettings";
+import AutoloadSetting from "./AutoloadSetting";
 
 interface SettingsPageProps {
   currentExecVersion: string | undefined;
@@ -78,6 +79,9 @@ export default function SettingsPage({
             isProcessRunning={isProcessRunning}
             onUpdated={onApplicationUpdated}
           />
+          <Divider />
+
+          <AutoloadSetting />
           <Divider />
 
           <GameFilterSettings />

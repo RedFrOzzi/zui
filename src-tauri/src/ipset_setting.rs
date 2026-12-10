@@ -42,15 +42,16 @@ impl IPSetMode {
 impl FromStr for IPSetMode {
     type Err = String;
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        Self::create_from_str(s).ok_or_else(|| {
-            format!("invalid IPSet mode: {s:?} (expected any, none, or loaded)")
-        })
+        Self::create_from_str(s)
+            .ok_or_else(|| format!("invalid IPSet mode: {s:?} (expected any, none, or loaded)"))
     }
 }
 
 #[tauri::command]
-pub async fn command_get_ipset_mode(app_settings: State<'_, AppSettingsMut>) -> Result<IPSetMode, String> {
-    let path = { 
+pub async fn command_get_ipset_mode(
+    app_settings: State<'_, AppSettingsMut>,
+) -> Result<IPSetMode, String> {
+    let path = {
         let settings = app_settings.lock().map_err(|e| e.to_string())?;
         settings.executing_app_full_path.clone()
     };
@@ -59,8 +60,11 @@ pub async fn command_get_ipset_mode(app_settings: State<'_, AppSettingsMut>) -> 
 }
 
 #[tauri::command]
-pub async fn command_set_ipset_mode(mode: IPSetMode, app_settings: State<'_, AppSettingsMut>) -> Result<(), String> {
-    let path = { 
+pub async fn command_set_ipset_mode(
+    mode: IPSetMode,
+    app_settings: State<'_, AppSettingsMut>,
+) -> Result<(), String> {
+    let path = {
         let settings = app_settings.lock().map_err(|e| e.to_string())?;
         settings.executing_app_full_path.clone()
     };
@@ -68,7 +72,6 @@ pub async fn command_set_ipset_mode(mode: IPSetMode, app_settings: State<'_, App
     set_ipset_mode(&path, mode).map_err(|e| e.to_string())?;
     Ok(())
 }
-
 
 fn list_path(base_dir: &Path) -> PathBuf {
     base_dir.join(LIST_RELATIVE)

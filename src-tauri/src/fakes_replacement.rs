@@ -1,11 +1,11 @@
 use serde::Deserialize;
 use serde::Serialize;
 use sha2::{Digest, Sha256};
-use tauri::State;
+use std::fmt::Write as _;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
-use std::fmt::Write as _;
+use tauri::State;
 
 use crate::app_settings::AppSettingsMut;
 
@@ -144,13 +144,15 @@ pub fn list_fakes(base_dir: &Path) -> io::Result<FakesList> {
 
     for (i, (name, path, hash)) in candidates.into_iter().enumerate() {
         if let Some(ref h) = discord_hash
-            && h.eq_ignore_ascii_case(&hash) {
-                current_discord = Some(name.clone());
-            }
+            && h.eq_ignore_ascii_case(&hash)
+        {
+            current_discord = Some(name.clone());
+        }
         if let Some(ref h) = game_hash
-            && h.eq_ignore_ascii_case(&hash) {
-                current_game = Some(name.clone());
-            }
+            && h.eq_ignore_ascii_case(&hash)
+        {
+            current_game = Some(name.clone());
+        }
         fakes.push(FakeFile {
             number: i + 1,
             name,
@@ -166,11 +168,7 @@ pub fn list_fakes(base_dir: &Path) -> io::Result<FakesList> {
     })
 }
 
-pub fn replace_active_fake(
-    base_dir: &Path,
-    fake_type: FakeType,
-    number: usize,
-) -> io::Result<()> {
+pub fn replace_active_fake(base_dir: &Path, fake_type: FakeType, number: usize) -> io::Result<()> {
     let list = list_fakes(base_dir)?;
 
     if number == 0 || number > list.fakes.len() {
@@ -185,9 +183,7 @@ pub fn replace_active_fake(
     }
 
     let source = &list.fakes[number - 1];
-    let target = base_dir
-        .join("bin")
-        .join(fake_type.active_filename());
+    let target = base_dir.join("bin").join(fake_type.active_filename());
 
     fs::copy(&source.path, &target)?;
     Ok(())
@@ -247,7 +243,9 @@ fn natural_cmp(a: &str, b: &str) -> std::cmp::Ordering {
 }
 
 #[tauri::command]
-pub async fn command_get_fakes_list(app_settings: State<'_, AppSettingsMut>) -> Result<FakesList, String> {
+pub async fn command_get_fakes_list(
+    app_settings: State<'_, AppSettingsMut>,
+) -> Result<FakesList, String> {
     let path = {
         let settings = app_settings.lock().map_err(|e| e.to_string())?;
         settings.executing_app_full_path.clone()
@@ -258,7 +256,11 @@ pub async fn command_get_fakes_list(app_settings: State<'_, AppSettingsMut>) -> 
 }
 
 #[tauri::command]
-pub async fn command_replace_active_fake(fake_type: FakeType, number: usize, app_settings: State<'_, AppSettingsMut>) -> Result<(), String> {
+pub async fn command_replace_active_fake(
+    fake_type: FakeType,
+    number: usize,
+    app_settings: State<'_, AppSettingsMut>,
+) -> Result<(), String> {
     let path = {
         let settings = app_settings.lock().map_err(|e| e.to_string())?;
         settings.executing_app_full_path.clone()

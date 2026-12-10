@@ -1,9 +1,9 @@
+use serde::Deserialize;
+use serde::Serialize;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
-use serde::Deserialize;
-use serde::Serialize;
 use tauri::State;
 
 use crate::app_settings::AppSettingsMut;
@@ -103,9 +103,7 @@ pub fn read_youtube_ws_mode(base_dir: &Path) -> io::Result<YoutubeWSMode> {
             continue;
         }
         let value = value.trim();
-        return Ok(
-            YoutubeWSMode::get_from_str(value).unwrap_or(YoutubeWSMode::Disabled)
-        );
+        return Ok(YoutubeWSMode::get_from_str(value).unwrap_or(YoutubeWSMode::Disabled));
     }
 
     Ok(YoutubeWSMode::Disabled)
@@ -122,7 +120,9 @@ pub fn set_youtube_ws_mode(base_dir: &Path, mode: YoutubeWSMode) -> io::Result<(
 }
 
 #[tauri::command]
-pub async fn command_read_youtube_ws_mode(app_settings: State<'_, AppSettingsMut>) -> Result<YoutubeWSMode, String> {
+pub async fn command_read_youtube_ws_mode(
+    app_settings: State<'_, AppSettingsMut>,
+) -> Result<YoutubeWSMode, String> {
     let path = {
         let settings = app_settings.lock().map_err(|e| e.to_string())?;
         settings.executing_app_full_path.clone()
@@ -133,7 +133,10 @@ pub async fn command_read_youtube_ws_mode(app_settings: State<'_, AppSettingsMut
 }
 
 #[tauri::command]
-pub async fn command_set_youtube_ws_mode(mode: YoutubeWSMode, app_settings: State<'_, AppSettingsMut>) -> Result<(), String> {
+pub async fn command_set_youtube_ws_mode(
+    mode: YoutubeWSMode,
+    app_settings: State<'_, AppSettingsMut>,
+) -> Result<(), String> {
     let path = {
         let settings = app_settings.lock().map_err(|e| e.to_string())?;
         settings.executing_app_full_path.clone()

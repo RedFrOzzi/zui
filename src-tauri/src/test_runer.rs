@@ -62,8 +62,7 @@ pub async fn command_run_strategy_tests(
 
     if !check_powershell_available().map_err(|e| e.to_string())? {
         return Err(
-            "PowerShell 3.0 or newer is required. Please upgrade PowerShell and retry."
-                .into(),
+            "PowerShell 3.0 or newer is required. Please upgrade PowerShell and retry.".into(),
         );
     }
 

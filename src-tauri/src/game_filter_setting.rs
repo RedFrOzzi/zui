@@ -67,8 +67,10 @@ impl Default for GameFilterSettings {
 }
 
 #[tauri::command]
-pub async fn command_get_game_filter_mode(app_settings: State<'_, AppSettingsMut>) -> Result<GameFilterMode, String> {
-    let path = { 
+pub async fn command_get_game_filter_mode(
+    app_settings: State<'_, AppSettingsMut>,
+) -> Result<GameFilterMode, String> {
+    let path = {
         let settings = app_settings.lock().map_err(|e| e.to_string())?;
         settings.executing_app_full_path.clone()
     };
@@ -78,8 +80,11 @@ pub async fn command_get_game_filter_mode(app_settings: State<'_, AppSettingsMut
 }
 
 #[tauri::command]
-pub async fn command_set_game_filter_mode(mode: GameFilterMode, app_settings: State<'_, AppSettingsMut>) -> Result<(), String> {
-    let path = { 
+pub async fn command_set_game_filter_mode(
+    mode: GameFilterMode,
+    app_settings: State<'_, AppSettingsMut>,
+) -> Result<(), String> {
+    let path = {
         let settings = app_settings.lock().map_err(|e| e.to_string())?;
         settings.executing_app_full_path.clone()
     };
@@ -88,7 +93,6 @@ pub async fn command_set_game_filter_mode(mode: GameFilterMode, app_settings: St
 
     Ok(())
 }
-
 
 fn flag_path(base_dir: &Path) -> PathBuf {
     base_dir.join(FLAG_RELATIVE)
@@ -159,10 +163,7 @@ pub fn write_game_filter_settings(
     fs::write(path, content)
 }
 
-pub fn set_game_filter_mode(
-    base_dir: &Path,
-    choice: GameFilterMode,
-) -> io::Result<GameFilterMode> {
+pub fn set_game_filter_mode(base_dir: &Path, choice: GameFilterMode) -> io::Result<GameFilterMode> {
     let mut settings = read_game_filter_settings(base_dir);
     settings.mode = choice;
     write_game_filter_settings(base_dir, &settings)?;

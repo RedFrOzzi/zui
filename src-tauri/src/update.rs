@@ -1,8 +1,8 @@
 use serde::Serialize;
-use tauri::State;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
+use tauri::State;
 
 use crate::app_settings::AppStaticData;
 
@@ -32,7 +32,8 @@ fn clear_directory(dir: &Path, report: &mut UpdateReport) -> io::Result<()> {
             continue;
         }
 
-        let should_skip= path.file_name()
+        let should_skip = path
+            .file_name()
             .and_then(|name| name.to_str())
             .map(|name| name.to_lowercase().contains("user"))
             .unwrap_or(false);
@@ -99,9 +100,10 @@ pub fn get_update_dir_path(app_static_data: State<'_, AppStaticData>) -> PathBuf
 pub async fn update_program_files(
     target_dir: String,
     source_dir_name: String,
-    app_static_data: State<'_, AppStaticData>
+    app_static_data: State<'_, AppStaticData>,
 ) -> Result<UpdateReport, String> {
-    let Some(source) = create_target_path(&app_static_data.update_dir_full_path, &source_dir_name) else {
+    let Some(source) = create_target_path(&app_static_data.update_dir_full_path, &source_dir_name)
+    else {
         return Err("Could not create source folder for copy".to_owned());
     };
     let target = PathBuf::from(&target_dir);
@@ -114,9 +116,7 @@ pub async fn update_program_files(
     }
 
     if is_subpath(&target, &source) || is_subpath(&source, &target) {
-        return Err(
-            "Source and target directories must not be nested inside each other".into(),
-        );
+        return Err("Source and target directories must not be nested inside each other".into());
     }
 
     tauri::async_runtime::spawn_blocking(move || {
@@ -128,8 +128,7 @@ pub async fn update_program_files(
         copy_directory(&source, &target, &mut report)
             .map_err(|e| format!("Failed to copy files: {e}"))?;
 
-        full_clear_directory(&source)
-            .map_err(|e| format!("Failed to remove temp files: {e}"))?;
+        full_clear_directory(&source).map_err(|e| format!("Failed to remove temp files: {e}"))?;
 
         //Delete settings file for checking for updates
         let update_chk_file = &target.join("utils").join("check_updates.enabled");

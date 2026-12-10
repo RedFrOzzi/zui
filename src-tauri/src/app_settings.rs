@@ -1,8 +1,8 @@
+use serde::{Deserialize, Serialize};
+use std::{fs, path::PathBuf, sync::Mutex};
 use tauri::State;
 use tauri_plugin_http::reqwest;
 use tauri_plugin_opener::OpenerExt;
-use std::{fs, path::PathBuf, sync::Mutex};
-use serde::{Deserialize, Serialize};
 
 use crate::app_constants;
 
@@ -11,14 +11,14 @@ use crate::app_constants;
 pub struct AppSettings {
     pub executing_app_full_path: PathBuf,
     pub selected_strategy: String,
-    pub strategy_uses_list: Vec<StrategyUses>
+    pub strategy_uses_list: Vec<StrategyUses>,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct StrategyUses {
     pub strategy_name: String,
-    pub strategy_uses: usize
+    pub strategy_uses: usize,
 }
 
 pub type AppSettingsMut = Mutex<AppSettings>;
@@ -63,14 +63,15 @@ pub fn save_settings_to_disk(
     let json = serde_json::to_string_pretty(&snapshot)
         .map_err(|e| format!("failed to serialize settings: {e}"))?;
 
-    std::fs::write(path, json)
-        .map_err(|e| format!("failed to write {}: {e}", path.display()))?;
+    std::fs::write(path, json).map_err(|e| format!("failed to write {}: {e}", path.display()))?;
 
     Ok(())
 }
 
 #[tauri::command]
-pub async fn get_executing_app_path(app_settings: State<'_, AppSettingsMut>) -> Result<String, String> {
+pub async fn get_executing_app_path(
+    app_settings: State<'_, AppSettingsMut>,
+) -> Result<String, String> {
     let settings = app_settings.lock().map_err(|e| e.to_string())?;
     let path = settings.executing_app_full_path.clone();
 
@@ -82,7 +83,10 @@ pub async fn get_executing_app_path(app_settings: State<'_, AppSettingsMut>) -> 
 }
 
 #[tauri::command]
-pub async fn change_executing_app_path(new_path: PathBuf, app_settings: State<'_, AppSettingsMut>) -> Result<(), String> {
+pub async fn change_executing_app_path(
+    new_path: PathBuf,
+    app_settings: State<'_, AppSettingsMut>,
+) -> Result<(), String> {
     let mut settings = app_settings.lock().map_err(|e| e.to_string())?;
     settings.executing_app_full_path = new_path;
 
@@ -90,16 +94,20 @@ pub async fn change_executing_app_path(new_path: PathBuf, app_settings: State<'_
 }
 
 #[tauri::command]
-pub async fn check_executing_app_version(app_settings: State<'_, AppSettingsMut>) -> Result<String, String> {
+pub async fn check_executing_app_version(
+    app_settings: State<'_, AppSettingsMut>,
+) -> Result<String, String> {
     let settings = app_settings.lock().map_err(|e| e.to_string())?;
-    let path = settings.executing_app_full_path.clone().join(SERVICE_FILE_NAME);
+    let path = settings
+        .executing_app_full_path
+        .clone()
+        .join(SERVICE_FILE_NAME);
 
     if !path.exists() || path.is_dir() {
         return Err("Исполняемые файлы не найдены".to_owned());
     }
 
-    let content = fs::read_to_string(path)
-        .map_err(|e| format!("Failed to read file: {e}"))?;
+    let content = fs::read_to_string(path).map_err(|e| format!("Failed to read file: {e}"))?;
 
     let second_line = content
         .lines()
@@ -136,7 +144,9 @@ pub async fn check_github_latest_version() -> Result<String, String> {
 }
 
 #[tauri::command]
-pub async fn get_selected_strategy(app_settings: State<'_, AppSettingsMut>) -> Result<String, String> {
+pub async fn get_selected_strategy(
+    app_settings: State<'_, AppSettingsMut>,
+) -> Result<String, String> {
     let settings = app_settings.lock().map_err(|e| e.to_string())?;
     let strategy = settings.selected_strategy.clone();
 
@@ -144,7 +154,10 @@ pub async fn get_selected_strategy(app_settings: State<'_, AppSettingsMut>) -> R
 }
 
 #[tauri::command]
-pub async fn set_new_selected_strategy(strategy: String, app_settings: State<'_, AppSettingsMut>) -> Result<String, String> {
+pub async fn set_new_selected_strategy(
+    strategy: String,
+    app_settings: State<'_, AppSettingsMut>,
+) -> Result<String, String> {
     let mut settings = app_settings.lock().map_err(|e| e.to_string())?;
     settings.selected_strategy = strategy.clone();
 
@@ -152,7 +165,9 @@ pub async fn set_new_selected_strategy(strategy: String, app_settings: State<'_,
 }
 
 #[tauri::command]
-pub async fn get_strategy_uses_list(app_settings: State<'_, AppSettingsMut>) -> Result<Vec<StrategyUses>, String> {
+pub async fn get_strategy_uses_list(
+    app_settings: State<'_, AppSettingsMut>,
+) -> Result<Vec<StrategyUses>, String> {
     let settings = app_settings.lock().map_err(|e| e.to_string())?;
     let list = settings.strategy_uses_list.clone();
 
@@ -160,7 +175,10 @@ pub async fn get_strategy_uses_list(app_settings: State<'_, AppSettingsMut>) -> 
 }
 
 #[tauri::command]
-pub async fn increase_strategy_uses(strategy: String, app_settings: State<'_, AppSettingsMut>) -> Result<(), String> {
+pub async fn increase_strategy_uses(
+    strategy: String,
+    app_settings: State<'_, AppSettingsMut>,
+) -> Result<(), String> {
     let mut settings = app_settings.lock().map_err(|e| e.to_string())?;
     let entry = settings
         .strategy_uses_list
@@ -171,7 +189,10 @@ pub async fn increase_strategy_uses(strategy: String, app_settings: State<'_, Ap
         strg_uses.strategy_uses += 1;
         return Ok(());
     } else {
-        settings.strategy_uses_list.push(StrategyUses { strategy_name: strategy, strategy_uses: 1 });
+        settings.strategy_uses_list.push(StrategyUses {
+            strategy_name: strategy,
+            strategy_uses: 1,
+        });
     }
 
     Ok(())
@@ -180,7 +201,8 @@ pub async fn increase_strategy_uses(strategy: String, app_settings: State<'_, Ap
 #[tauri::command]
 pub fn open_folder(app: tauri::AppHandle, path: String) -> Result<(), String> {
     let opener = app.opener();
-    opener.open_path(&path, None::<&str>)
+    opener
+        .open_path(&path, None::<&str>)
         .map_err(|e| e.to_string())?;
 
     Ok(())

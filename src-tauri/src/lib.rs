@@ -1,19 +1,26 @@
+use crate::{
+    app_settings::{AppSettingsMut, AppStaticData},
+    executing_app::{SystemMut, kill_process, run_selected_bat_script},
+};
 use std::fs;
 use sysinfo::System;
-use tauri::{App, Manager, RunEvent, WindowEvent, menu::{Menu, MenuItem}, tray::{MouseButton, MouseButtonState, TrayIconEvent}};
-use crate::{app_settings::{AppSettingsMut, AppStaticData}, executing_app::{SystemMut, kill_process, run_selected_bat_script}};
 use tauri::tray::TrayIconBuilder;
+use tauri::{
+    App, Manager, RunEvent, WindowEvent,
+    menu::{Menu, MenuItem},
+    tray::{MouseButton, MouseButtonState, TrayIconEvent},
+};
 
-pub mod update;
+pub mod app_constants;
 pub mod app_settings;
 pub mod executing_app;
-pub mod app_constants;
+pub mod fakes_replacement;
 pub mod game_filter_setting;
 pub mod ipset_setting;
 pub mod lists_edditor;
-pub mod fakes_replacement;
-pub mod yt_ws_setting;
 pub mod test_runer;
+pub mod update;
+pub mod yt_ws_setting;
 
 const UPDATE_FILES_DIR_NAME: &str = "update_tmp";
 const SETTINGS_FILE_NAME: &str = "app-settings.json";
@@ -21,6 +28,7 @@ const SETTINGS_FILE_NAME: &str = "app-settings.json";
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let app = tauri::Builder::default()
+        .plugin(tauri_plugin_autostart::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_upload::init())
@@ -79,16 +87,22 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while building tauri application");
 
-    app.run(|app_handle, event| if let RunEvent::ExitRequested { .. } = event {
-        let app_settings_state = app_handle.state::<app_settings::AppSettingsMut>();
-        app_settings::save_settings_to_disk(&app_settings_state, &app_handle.state::<AppStaticData>())
-        .unwrap_or_default();
+    app.run(|app_handle, event| {
+        if let RunEvent::ExitRequested { .. } = event {
+            let app_settings_state = app_handle.state::<app_settings::AppSettingsMut>();
+            app_settings::save_settings_to_disk(
+                &app_settings_state,
+                &app_handle.state::<AppStaticData>(),
+            )
+            .unwrap_or_default();
+        }
     });
 }
 
 fn build_setup(app: &mut App) -> std::result::Result<(), Box<dyn std::error::Error>> {
     //Creating update folder and adding it to DI
-    let app_data_dir = app.path()
+    let app_data_dir = app
+        .path()
         .app_local_data_dir()
         .map_err(|e| format!("Can't find APPDATA path. {e}"))?;
 
@@ -104,19 +118,19 @@ fn build_setup(app: &mut App) -> std::result::Result<(), Box<dyn std::error::Err
     let loaded_settings = app_settings::load_or_default(&settings_path);
 
     //Adding Omni Fetch to DI
-    let fetcher = omni_fetch::Fetcher::new()
-        .map_err(|e| format!("Can't register omni fetcher. {e}"))?;
+    let fetcher =
+        omni_fetch::Fetcher::new().map_err(|e| format!("Can't register omni fetcher. {e}"))?;
 
     //Adding System to DI
-    let system = System::new()
-        .map_err(|e| format!("Can't create System struct. {e}"))?;
+    let system = System::new().map_err(|e| format!("Can't create System struct. {e}"))?;
 
     app.manage(fetcher);
 
     app.manage(app_settings::AppStaticData {
         app_data_base_directory: app_data_dir,
         update_dir_full_path: update_files_directory,
-        app_settings_full_path: settings_path});
+        app_settings_full_path: settings_path,
+    });
 
     app.manage(app_settings::AppSettingsMut::new(loaded_settings));
 
